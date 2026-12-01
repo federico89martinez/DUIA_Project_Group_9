@@ -6,9 +6,10 @@ Trabajo práctico grupal · Módulo 6 · Diplomatura Universitaria en Inteligenc
 - Jose, Guidi
 
 Prueba de concepto en Python: un asistente que, para un evento, combina las preferencias y las
-prendas propias del usuario con un catálogo, **verifica talle, stock y precio en una base de datos**
-y devuelve una recomendación con fuentes. Está construido con LangChain, LangGraph, RAG y SQLite.
-Los datos del catálogo son **simulados** (uso académico).
+prendas propias del usuario con un catálogo
+**verifica talle, stock y precio en una base de datos
+**y devuelve una recomendación con fuentes. Está construido con LangChain, LangGraph, RAG y SQLite.
+Los datos del catálogo son **simulados**.
 
 El análisis, las decisiones y los resultados de la validación están en [`INFORME.md`](INFORME.md).
 
@@ -17,7 +18,6 @@ El análisis, las decisiones y los resultados de la validación están en [`INFO
 - Python 3.11 (probado con 3.11.7)
 - Una clave de API de Groq (gratuita): https://console.groq.com
 - Conexión a internet: llamadas a Groq y, **en la primera ejecución**, descarga del modelo de embeddings
-  (varios cientos de MB, queda en caché)
 - Servicios: solo Groq (externo). La base de datos es un archivo SQLite local, no requiere servidor.
 
 ## Instalación (desde una copia limpia)
@@ -41,8 +41,6 @@ Para reproducir exactamente las versiones probadas: `python -m pip install -r re
 
 ## Datos e índice
 
-| Qué | Cómo |
-|---|---|
 | Datos de demostración | `data/productos.json` (8 sacos y 2 camisas) y `data/guias.json` (3 guías de estilo), simulados por el equipo |
 | Base de datos (precio, talle, stock) | `python -m src.db` la crea en `data/vestuario.db` y corre 4 chequeos de ejemplo. La interfaz también la crea sola si no existe |
 | Índice RAG | Se construye en memoria al iniciar (a partir de los mismos JSON). No hay paso aparte |
@@ -64,18 +62,18 @@ La barra lateral tiene un botón por cada caso de prueba; a la derecha se ve qu�
 > Voy a un casamiento de noche en verano. Uso talle 50 y tengo un pantalón negro. Busco un saco que combine.
 
 Esperado: recomienda un saco de verano con stock en talle 50, con ID, talle, precio y unidades
-tomados de la base, y las fuentes citadas. Distingue "prendas que ya tenés" de lo "del catálogo".
+tomados de la base, y las fuentes citadas. Distingue "prendas que ya tenes" de lo "del catalogo".
 
-**Caso problemático** (botón "Restricción incumplida"):
+**Caso problematico** (botón "Restricción incumplida"):
 
-> Voy a un casamiento de noche en verano, talle 56, tengo un pantalón negro. Mi presupuesto es de $120.000 como máximo.
+> Voy a un casamiento de noche en verano, talle 56, tengo un pantalon negro. Mi presupuesto es de $120.000 como maximo.
 
 Esperado: no recomienda; identifica el presupuesto como la restricción que bloquea, ofrece opciones
-con sus precios y pregunta qué cambio aceptaría. Si luego se responde
+con sus precios y pregunta que cambio aceptaria. Si luego se responde
 `Dale, subo el presupuesto a $140.000`, recomienda un saco de talle 56 dentro del nuevo tope
 (el sistema recuerda el talle y las prendas propias).
 
-Otros casos disponibles con botón: **dato faltante** (`Quiero un saco para una fiesta`) y
+Otros casos disponibles con boton: **dato faltante** (`Quiero un saco para una fiesta`) y
 **evidencia insuficiente** (un disfraz de dinosaurio).
 
 ### Sin interfaz

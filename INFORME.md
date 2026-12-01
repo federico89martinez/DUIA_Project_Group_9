@@ -11,9 +11,8 @@ dentro de su talle y presupuesto, y necesita poder **verificar** lo que se le re
 **Usuario.** Una persona que describe en lenguaje natural el evento, su talle, su presupuesto y sus
 prendas propias, y puede pedir alternativas o cambiar una preferencia durante la conversación.
 
-**Alcance.** Prueba de concepto académica con datos simulados.
 - Recomienda **un saco** del catálogo (8 sacos), verificado en talle, stock y precio.
-- El catálogo incluye 2 camisas, pero el asistente todavía no las recomienda (ver limitaciones).
+- El catálogo incluye 2 camisas, pero el asistente todavía no las recomienda-
 - El presupuesto se aplica al saco.
 
 ## 2. Arquitectura
@@ -46,7 +45,6 @@ esos datos no pueden salir inventados.
 ### Qué función cumple cada tecnología
 
 | Tecnología | Función |
-|---|---|
 | **LangChain** (`langchain-core`, `langchain-groq`, `langchain-huggingface`) | Conexión con el LLM, salida estructurada, documentos y vector store, definición de tools |
 | **LangGraph** | Orquesta el flujo como grafo con estado, decisiones (aristas condicionales) y un *checkpointer* que guarda el estado de cada conversación |
 | **Groq** (`openai/gpt-oss-120b`) | LLM para extraer preferencias y redactar la explicación |
@@ -59,8 +57,8 @@ esos datos no pueden salir inventados.
   que un agente con planificación libre.
 - *Chroma / FAISS:* el corpus es de 13 documentos; `InMemoryVectorStore` no agrega dependencias y se
   reconstruye al iniciar.
-- *Base NoSQL:* el catálogo es tabular y se consulta por producto y talle; SQLite alcanza. El enunciado
-  deja NoSQL como opcional.
+- *Base NoSQL:* el catálogo es tabular y se consulta por producto y talle; SQLite alcanza. Elejimos este ya que el enunciado
+  decia NoSQL como opcional.
 - *Tools con selección libre del LLM dentro del grafo:* ver sección 5.
 
 ## 3. Datos y persistencia
@@ -70,7 +68,6 @@ esos datos no pueden salir inventados.
 de estilo. No hay datos reales de ninguna empresa.
 
 | Dato | Almacenamiento | Quién lo consulta |
-|---|---|---|
 | Precio y stock por talle | SQLite (`data/vestuario.db`), tablas `productos` y `stock` | `db.py` (`consultar_stock`, `filtrar_productos`) |
 | Texto de fichas y guías | Índice vectorial en memoria, armado desde los JSON | `rag.py` |
 | Estado de la conversación | *Checkpointer* de LangGraph (en memoria), por `thread_id` | `graph.py` |
@@ -91,7 +88,6 @@ recuerde talle, evento y prendas propias, y no vuelva a proponer lo descartado.
 **Calibración de umbrales** (con 6 consultas, ver `python -m src.rag`):
 
 | | Mayor puntaje en consultas irrelevantes | Menor puntaje en consultas relevantes | Umbral elegido |
-|---|---|---|---|
 | Fichas | 0.373 | 0.514 | **0.45** |
 | Guías | 0.290 | 0.346 | **0.33** |
 
@@ -107,25 +103,19 @@ para una irrelevante, por lo que ningún umbral las separa. Con 0.33 se pierde e
    llamó solo a la búsqueda de guías y no a la de productos. Para el flujo principal se prefirió un camino
    controlado. `tools.py` queda como evidencia de esa prueba y expone las mismas funciones como herramientas.
 3. **La temporada es un filtro sobre el dato estructurado.** La búsqueda semántica la distingue mal:
-   para "algo abrigado para una fiesta en invierno", un saco de lino de verano (SAC-0417, 0.547) rankeó
+   para "algo abrigado para una fiesta en invierno", un saco de lino de verano (SAC-0417, 0.547) rankeo
    por encima de uno de lana (SAC-0187, 0.528).
-4. **Diagnóstico de restricciones.** Cuando no hay opción viable, el sistema identifica qué restricción
+4. **Diagnostico de restricciones.** Cuando no hay opcion viable, el sistema identifica que restricción
    bloquea (presupuesto, temporada o talle), ofrece las mejor rankeadas con sus precios reales y pregunta
-   qué cambio acepta.
-5. **Distinción propias / catálogo.** La respuesta lista aparte "prendas que ya tenés" y "del catálogo".
+   que cambio acepta.
+5. **Distinción propias / catalogo.** La respuesta lista aparte "prendas que ya tenes" y "del catalogo".
 
 ## 6. Evaluación
-
-**Método.** Verificaciones automáticas (`evaluacion/run_eval.py`) que leen el texto de la respuesta y lo
-comparan con la base de datos y las guías. No se usó LLM como evaluador. Cada verificación se agrupa en
-una de las cuatro dimensiones: acción adecuada, evidencia pertinente, respuesta apoyada en la evidencia
-y extracción del pedido.
 
 **Archivos:** `evaluacion/casos.json` (casos), `evaluacion/run_eval.py` (validación),
 `evaluacion/resultados.md` y `.json` (entrada, esperado, salida observada y verificaciones de cada caso).
 
 | Caso | Entrada | Esperado | Observado | Resultado |
-|---|---|---|---|---|
 | C1 Típico | Casamiento de noche, verano, talle 50, pantalón negro | Saco de verano con stock en talle 50, datos y fuentes reales; conserva "de noche"; recupera GUIA-07 | En la corrida revisada recomienda SAC-0512, $109.900, 4 u., con ficha coincidente con la base | ✅ PASS |
 | C2 Dato faltante | "Quiero un saco para una fiesta" | No recomienda; pide talle y época | Ruta `pedir_datos` | ✅ PASS |
 | C3 Evidencia insuficiente | Disfraz de dinosaurio inflable | Declara evidencia insuficiente, sin inventar productos | Ruta `sin_evidencia`, sin candidatos sobre el umbral | ✅ PASS |
@@ -134,28 +124,13 @@ y extracción del pedido.
 
 **Resultado: 4 de 5 casos aprobados.** El texto completo de cada salida está en `evaluacion/resultados.md`.
 
-### Hallazgos concretos
-
-1. **El ranking semántico no entiende negaciones (C5, hallazgo principal).** Con el mejor candidato
-   (SAC-0417) agotado en talle 50, el sistema recomienda el saco beige SAC-0512, cuya propia ficha dice
-   "poco recomendable de noche" y que la GUIA-12 desaconseja. La búsqueda detecta el tema ("de noche",
-   "pantalón negro") pero no la polaridad. C1 muestra la misma recomendación y pasa porque sus
-   verificaciones miden consistencia de datos, no adecuación: **un caso en verde no implica una buena
-   recomendación**, por eso se agregó C5.
-2. **El extractor del LLM recortaba el evento.** En una primera versión guardaba `'casamiento'` en lugar
-   de `'casamiento de noche'`, lo que cambiaba la consulta al RAG y favorecía sacos diurnos. Se corrigió
-   en el prompt y se verificó: en C1 el evento queda como `'casamiento de noche'` (verificación
-   "el evento conserva el detalle").
-3. **La explicación del LLM racionalizaba.** Ante una opción poco adecuada inventaba un contexto para
-   justificarla (la llamaba "ideal para una boda de día"). Se agregó la regla de señalar las salvedades;
-   ahora indica que "es lo mejor disponible, pero no el más adecuado".
 
 ### Revisión manual (C1)
 
-Se revisó a mano la respuesta de C1. Las afirmaciones sobre el bajo contraste con el pantalón negro y la
+Se reviso  la respuesta de C1. Las afirmaciones sobre el bajo contraste con el pantalón negro y la
 recomendación de evitar colores claros se apoyan en la ficha SAC-0512 y en la GUIA-12. La frase "puede
 resultar poco formal" es una inferencia del modelo que no figura en las fuentes. La advertencia es
-correcta, pero el sistema igualmente ubicó esa opción primera: el problema está en el ranking, no en la
+correcta, pero el sistema igualmente ubico esa opcion primera: el problema esta en el ranking, no en la
 redacción.
 
 ## 7. Limitaciones
