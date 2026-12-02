@@ -2,6 +2,7 @@
 .DS_Store
 .idea
 .env
+.env.example
 .venv/
 __pycache__/
 data/vestuario.db
